@@ -789,16 +789,23 @@ document.querySelectorAll("#quick button[data-q]").forEach(b=>b.onclick=()=>hand
  const cv=document.createElement("canvas");cv.id="av";cv.width=cv.height=480;cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;display:none";
  face.insertBefore(cv,face.querySelector(".scan"));const g=cv.getContext("2d"),S=960,C=480;
  {const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,"shadowBlur");Object.defineProperty(g,"shadowBlur",{set(v){d.set.call(g,Math.min(v*.3,6))},get(){return d.get.call(g)}})}
- const LOOKS=[{k:"auto",n:"Otomatik",d:"seçtiğin sese göre",c:"#d4a017"},{k:"gandalf",n:"Gandalf",d:"bilge büyücü portresi",c:"#5b7fa8"},{k:"jarvis",n:"Jarvis",d:"mavi dönen ışık halkaları",c:"#1e88ff"},{k:"ultron",n:"Kızıl Maske",d:"kırmızı ışıklı yapay zekâ maskesi",c:"#c8142c"},{k:"robot",n:"Robot",d:"hologram insan figürü",c:"#0fb5c8"},{k:"orion",n:"Orion",d:"parlayan takımyıldızı",c:"#6b4dff"},{k:"astral",n:"Astral",d:"yıldız tozundan ışık insan",c:"#9fd2ff"},{k:"hud",n:"HUD Ekran",d:"saatli, radarlı hareketli panel",c:"#14d6e6"}];
+ const LOOKS=[{k:"auto",n:"Otomatik",d:"seçtiğin sese göre",c:"#d4a017"},{k:"gandalf",n:"Gandalf",d:"bilge büyücü portresi",c:"#5b7fa8"},{k:"jarvis",n:"Jarvis",d:"mavi dönen ışık halkaları",c:"#1e88ff"},{k:"ultron",n:"Kızıl Maske",d:"kırmızı ışıklı yapay zekâ maskesi",c:"#c8142c"},{k:"robot",n:"Robot",d:"hologram insan figürü",c:"#0fb5c8"},{k:"orion",n:"Orion",d:"parlayan takımyıldızı",c:"#6b4dff"},{k:"astral",n:"Astral",d:"yıldız tozundan ışık insan",c:"#9fd2ff"},{k:"hud",n:"HUD Ekran",d:"saatli, radarlı hareketli panel",c:"#14d6e6"},{k:"holo",n:"Hologram",d:"ışık platformundan yükselen mavi büst",c:"#2f8cff"}];
  const get=()=>{try{return localStorage.getItem("g_look")||"auto"}catch(e){return "auto"}};
  const cur=()=>{let k=get();if(k==="auto"){let fx="";try{fx=(VPRE[vpIdx]||{}).fx||""}catch(e){}k=fx==="jarvis"?"jarvis":fx==="ultron"?"ultron":fx==="robot"?"robot":"gandalf"}return k};
  // kullanıcının yüklediği resimler (sadece bu telefonda saklanır)
- const IMG={};const imgOf=k=>{let d="";try{d=localStorage.getItem("g_img_"+k)||""}catch(e){}if(!d)return null;
+ // videolar IndexedDB'de (sadece bu telefonda)
+ const VID={};const db=()=>new Promise((ok,no)=>{const r=indexedDB.open("gandalf_media",1);r.onupgradeneeded=()=>r.result.createObjectStore("m");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+ const vput=async(k,b)=>{const d=await db();return new Promise((ok,no)=>{const tx=d.transaction("m","readwrite");b?tx.objectStore("m").put(b,k):tx.objectStore("m").delete(k);tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})};
+ const vget=async k=>{const d=await db();return new Promise(ok=>{const r=d.transaction("m").objectStore("m").get(k);r.onsuccess=()=>ok(r.result||null);r.onerror=()=>ok(null)})};
+ const vmk=(k,blob)=>{if(VID[k]){try{URL.revokeObjectURL(VID[k].src)}catch(e){}}const v=document.createElement("video");v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute("playsinline","");v.src=URL.createObjectURL(blob);VID[k]=v;v.play().catch(()=>{})};
+ const vdel=k=>{if(VID[k]){try{VID[k].pause();URL.revokeObjectURL(VID[k].src)}catch(e){}delete VID[k]}};
+ (async()=>{try{for(const k of ["gandalf","jarvis","ultron","robot","orion","astral","hud","holo"]){const b=await vget("vid_"+k);if(b)vmk(k,b)}look="";if(typeof render==="function")render()}catch(e){}})();
+ const IMG={};const imgOf=k=>{const v=VID[k];if(v&&v.readyState>=2)return v;let d="";try{d=localStorage.getItem("g_img_"+k)||""}catch(e){}if(!d)return null;
   if(!IMG[k]||IMG[k].src!==d){const im=new Image();im.src=d;IMG[k]=im}return IMG[k].complete&&IMG[k].naturalWidth?IMG[k]:null};
- const HUE={gandalf:205,jarvis:198,ultron:356,robot:186,orion:262,astral:212,hud:186};
+ const HUE={gandalf:205,jarvis:198,ultron:356,robot:186,orion:262,astral:212,hud:186,holo:205};
  let look="",lookOwn=false;const apply=()=>{const k=cur(),own=!!imgOf(k);if(k===look&&own===lookOwn)return;look=k;lookOwn=own;window.__look=(k==="gandalf"&&!own)?"gandalf":"x";
   $("gf").style.display=(k==="gandalf"&&!own)?"":"none";cv.style.display=(k==="gandalf"&&!own)?"none":"block";
-  document.body.classList.remove("lk-jarvis","lk-ultron","lk-robot","lk-orion","lk-gandalf","lk-astral","lk-hud");document.body.classList.add("lk-"+k)};
+  document.body.classList.remove("lk-jarvis","lk-ultron","lk-robot","lk-orion","lk-gandalf","lk-astral","lk-hud","lk-holo");document.body.classList.add("lk-"+k)};
  // ortak: parçacıklar
  const P=Array.from({length:70},()=>({a:Math.random()*6.28,r:120+Math.random()*300,v:(Math.random()-.5)*.6,p:Math.random()*6.28,s:.8+Math.random()*2}));
  function orb(t,k,hue,spiky){
@@ -930,6 +937,11 @@ document.querySelectorAll("#quick button[data-q]").forEach(b=>b.onclick=()=>hand
   if(!AS.ok){for(const a of AS)a.in=g.isPointInPath(B,140+a.u*680,150+a.v*750);AS.ok=1}
   for(const a of AS){if(!a.in)continue;const x=140+a.u*680,y=150+a.v*750;const al=Math.max(0,.25+.7*Math.sin(t*3+a.p))*(.7+k*.6);g.fillStyle=W(al.toFixed(2));g.beginPath();g.arc(x,y,a.s,0,6.28);g.fill()}
   g.restore();
+  // kulak, köprücük, göğüs hatları
+  g.strokeStyle=W(.35);g.lineWidth=1.8;
+  for(const sg of [-1,1]){g.beginPath();g.moveTo(480+sg*104,300);g.quadraticCurveTo(480+sg*122,330,480+sg*102,368);g.stroke();
+   g.beginPath();g.moveTo(480+sg*30,560);g.quadraticCurveTo(480+sg*110,548,480+sg*190,580);g.stroke();
+   g.beginPath();g.moveTo(480+sg*20,610);g.quadraticCurveTo(480+sg*90,660,480+sg*150,640);g.stroke()}
   // yüz hatları (profil, gözler kapalı)
   g.shadowBlur=12;g.strokeStyle=W(.7);g.lineWidth=2.2;
   g.beginPath();g.moveTo(590,300);g.quadraticCurveTo(604,318,596,336);g.lineTo(588,350);g.quadraticCurveTo(596,360,586,372);g.quadraticCurveTo(570,392,545,402);g.stroke();
@@ -938,7 +950,10 @@ document.querySelectorAll("#quick button[data-q]").forEach(b=>b.onclick=()=>hand
   const hc=g.createRadialGradient(470,600,0,470,600,120+k*80);hc.addColorStop(0,W(.45+k*.4));hc.addColorStop(1,W(0));g.fillStyle=hc;g.beginPath();g.arc(470,600,200,0,6.28);g.fill();
   g.shadowBlur=0;g.globalCompositeOperation="source-over"}
  function photo(t,k,im,hue){
-  g.save();g.translate(C,C);const sc=1.02+Math.sin(t*1.1)*.008+k*.015;g.scale(sc,sc);g.translate(-C,-C+Math.sin(t*1.1)*3);g.drawImage(im,0,0,S,S);g.restore();
+  const iw=im.videoWidth||im.naturalWidth||S,ih=im.videoHeight||im.naturalHeight||S,sq=Math.min(iw,ih),isV=!!im.videoWidth;
+  if(isV&&im.paused&&!document.hidden)im.play().catch(()=>{});
+  g.save();g.translate(C,C);const sc=(isV?1:1.02+Math.sin(t*1.1)*.008)+k*.015;g.scale(sc,sc);g.translate(-C,-C+(isV?0:Math.sin(t*1.1)*3));g.drawImage(im,(iw-sq)/2,(ih-sq)/2,sq,sq,0,0,S,S);g.restore();
+  if(isV)for(const kk2 in VID)if(VID[kk2]!==im&&!VID[kk2].paused)VID[kk2].pause();
   g.globalCompositeOperation="lighter";const pulse=.55+.45*Math.sin(t*9);
   const R=140+k*(160+pulse*80),gl=g.createRadialGradient(C,300,6,C,300,R);gl.addColorStop(0,"hsla("+hue+",100%,85%,"+(.10+k*.45)+")");gl.addColorStop(.45,"hsla("+hue+",100%,55%,"+(.06+k*.22)+")");gl.addColorStop(1,"hsla("+hue+",100%,40%,0)");g.fillStyle=gl;g.fillRect(0,0,S,S);
   if(k>.02){g.lineWidth=3;g.shadowColor="hsl("+hue+",100%,60%)";g.shadowBlur=14;
@@ -982,13 +997,57 @@ document.querySelectorAll("#quick button[data-q]").forEach(b=>b.onclick=()=>hand
   g.lineWidth=3;g.strokeStyle=A2(.7);for(const [x,y,sx,sy] of [[C-250,C-250,1,1],[C+250,C-250,-1,1],[C-250,C+250,1,-1],[C+250,C+250,-1,-1]]){g.beginPath();g.moveTo(x,y+sy*40);g.lineTo(x,y);g.lineTo(x+sx*40,y);g.stroke()}
   g.shadowBlur=0;g.globalCompositeOperation="source-over"}
  let HG=null;
+ // Hologram: ışık platformundan yükselen kontur çizgili büst, ışık sütunu, şehir silüeti
+ const HCITY=Array.from({length:26},(_,i)=>({x:60+i*34+Math.random()*12,h:60+Math.random()*190,w:14+Math.random()*16,p:Math.random()*6}));
+ const HPAR=Array.from({length:90},()=>({x:Math.random()*S,y:Math.random()*S,v:.3+Math.random()*1.2,s:.6+Math.random()*2}));
+ let HEAD=null;
+ function holo(t,k){
+  const B=a=>"rgba(70,170,255,"+a+")",W=a=>"rgba(190,235,255,"+a+")";
+  g.fillStyle="#010512";g.fillRect(0,0,S,S);
+  const bg=g.createRadialGradient(C,620,0,C,620,520);bg.addColorStop(0,"rgba(20,90,200,.5)");bg.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=bg;g.fillRect(0,0,S,S);
+  g.globalCompositeOperation="lighter";
+  // arka şehir silüeti
+  for(const c of HCITY){const y0=700;g.fillStyle=B(.05+.04*Math.sin(t+c.p));g.fillRect(c.x,y0-c.h,c.w,c.h);g.strokeStyle=B(.18);g.lineWidth=1;g.strokeRect(c.x,y0-c.h,c.w,c.h);
+   for(let yy=y0-c.h+10;yy<y0;yy+=16)if(Math.sin(c.p*7+yy)>.3){g.fillStyle=W(.15+.25*Math.max(0,Math.sin(t*2+yy+c.p)));g.fillRect(c.x+3,yy,c.w-6,3)}}
+  // ışık sütunu
+  const beam=g.createLinearGradient(C-140,0,C+140,0);beam.addColorStop(0,B(0));beam.addColorStop(.5,B(.28+k*.25));beam.addColorStop(1,B(0));g.fillStyle=beam;g.beginPath();g.moveTo(C-60,760);g.lineTo(C+60,760);g.lineTo(C+180,120);g.lineTo(C-180,120);g.closePath();g.fill();
+  // platform halkaları
+  for(let i=0;i<6;i++){const rr=60+i*38+((t*40)%38),al=.75-i*.11;g.strokeStyle=B(Math.max(0,al)+k*.2);g.lineWidth=2.5-i*.25;g.beginPath();g.ellipse(C,770,rr*1.9,rr*.38,0,0,6.28);g.stroke()}
+  const pc=g.createRadialGradient(C,770,0,C,770,170);pc.addColorStop(0,W(.8));pc.addColorStop(.3,B(.45));pc.addColorStop(1,B(0));g.fillStyle=pc;g.beginPath();g.ellipse(C,770,330,70,0,0,6.28);g.fill();
+  // büst
+  if(!HEAD){HEAD=new Path2D();
+   HEAD.moveTo(480,190);HEAD.bezierCurveTo(552,190,590,246,588,318);HEAD.bezierCurveTo(588,352,584,380,574,404);HEAD.bezierCurveTo(560,446,530,476,506,488);
+   HEAD.bezierCurveTo(508,506,512,520,520,530);HEAD.bezierCurveTo(560,548,612,556,656,582);HEAD.bezierCurveTo(696,606,714,646,722,700);HEAD.lineTo(238,700);
+   HEAD.bezierCurveTo(246,646,264,606,304,582);HEAD.bezierCurveTo(348,556,400,548,440,530);HEAD.bezierCurveTo(448,520,452,506,454,488);
+   HEAD.bezierCurveTo(430,476,400,446,386,404);HEAD.bezierCurveTo(376,380,372,352,372,318);HEAD.bezierCurveTo(370,246,408,190,480,190);HEAD.closePath()}
+  const yo=Math.sin(t*1.2)*4;g.save();g.translate(0,yo);
+  const hf=g.createLinearGradient(0,200,0,700);hf.addColorStop(0,"rgba(40,120,255,.35)");hf.addColorStop(1,"rgba(20,70,200,.18)");g.fillStyle=hf;g.fill(HEAD);
+  g.shadowColor="#5ab8ff";g.shadowBlur=24+k*20;g.strokeStyle=W(.9);g.lineWidth=3;g.stroke(HEAD);g.shadowBlur=0;
+  // kontur çizgileri (yüzü saran)
+  g.save();g.clip(HEAD);g.lineWidth=1.3;
+  for(let i=0;i<34;i++){const y=210+i*15,ph=t*1.5+i*.35;g.strokeStyle=B(.25+.25*Math.sin(ph)+k*.2);g.beginPath();
+   for(let x=230;x<=730;x+=10){const dx=(x-480)/(y<500?110:240);const yy=y+dx*dx*(y<500?14:22)+Math.sin(ph+dx*3)*2;x===230?g.moveTo(x,yy):g.lineTo(x,yy)}g.stroke()}
+  // yüz hatları
+  g.strokeStyle=W(.55);g.lineWidth=2;g.beginPath();g.moveTo(480,300);g.lineTo(474,372);g.quadraticCurveTo(480,382,490,374);g.stroke();
+  g.beginPath();g.moveTo(452,414);g.quadraticCurveTo(480,424+k*10,508,414);g.stroke();
+  g.restore();
+  // gözler
+  for(const ex of [446,514]){const eg=g.createRadialGradient(ex,322,0,ex,322,22+k*14);eg.addColorStop(0,W(1));eg.addColorStop(.4,B(.8));eg.addColorStop(1,B(0));g.fillStyle=eg;g.beginPath();g.arc(ex,322,22+k*14,0,6.28);g.fill()}
+  // göğüs çekirdeği
+  const cc=g.createRadialGradient(C,600,0,C,600,60+k*50);cc.addColorStop(0,W(.85));cc.addColorStop(1,B(0));g.fillStyle=cc;g.beginPath();g.arc(C,600,110,0,6.28);g.fill();
+  g.restore();
+  // yükselen ışık zerreleri
+  for(const q of HPAR){q.y-=q.v*(1+k*2);if(q.y<80){q.y=780;q.x=C+(Math.random()-.5)*360}g.fillStyle=W((.25+.5*Math.random()*.4).toFixed(2));g.fillRect(q.x,q.y,q.s,q.s*2)}
+  // dönen kubbe halkası
+  g.lineWidth=3;g.strokeStyle=B(.5+k*.4);g.beginPath();g.arc(C,C,395,t*.4,t*.4+2.2);g.stroke();g.beginPath();g.arc(C,C,395,t*.4+3.14,t*.4+4.4);g.stroke();
+  g.globalCompositeOperation="source-over"}
  let tg=0,kk=0,nx=0;
  let last=0;
  function loop(ts){requestAnimationFrame(loop);if(document.hidden)return;
   const talk0=document.body.classList.contains("talk");if(ts-last<(talk0?33:80))return;last=ts;apply();
   if(look!=="gandalf"||lookOwn){g.setTransform(.5,0,0,.5,0,0);const talk=document.body.classList.contains("talk");if(talk){if(ts>nx){tg=Math.random()<.2?.1:.4+Math.random()*.6;nx=ts+80+Math.random()*110}}else tg=0;kk+=(tg-kk)*.3;
    const t=ts/1000;g.clearRect(0,0,S,S);
-   const own=imgOf(look);if(own)photo(t,kk,own,HUE[look]||200);else if(look==="jarvis")orb(t,kk,198,false);else if(look==="ultron")mask(t,kk);else if(look==="astral")astral(t,kk);else if(look==="hud")hud(t,kk);else if(look==="robot")robot(t,kk);else if(look==="orion")orion(t,kk)}}
+   const own=imgOf(look);if(own)photo(t,kk,own,HUE[look]||200);else if(look==="jarvis")orb(t,kk,198,false);else if(look==="ultron")mask(t,kk);else if(look==="astral")astral(t,kk);else if(look==="hud")hud(t,kk);else if(look==="holo")holo(t,kk);else if(look==="robot")robot(t,kk);else if(look==="orion")orion(t,kk)}}
  requestAnimationFrame(loop);
  // seçim kartları
  // devre çizimi (her kart için sabit desen)
@@ -999,6 +1058,7 @@ document.querySelectorAll("#quick button[data-q]").forEach(b=>b.onclick=()=>hand
  function render(){const box=document.getElementById("lks");if(!box)return;box.innerHTML="";const sel=get();
   LOOKS.forEach((x,i)=>{const b=document.createElement("button");b.className="cart"+(x.k===sel?" on":"");b.style.setProperty("--c",x.c||"#888");b.setAttribute("aria-pressed",x.k===sel);b.setAttribute("aria-label",x.n);
    let ownd="";try{ownd=localStorage.getItem("g_img_"+x.k)||""}catch(e){}
+   if(!ownd&&VID[x.k])ownd="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 86"><rect width="100" height="86" fill="'+(x.c||"#333")+'"/><text x="50" y="58" font-size="40" text-anchor="middle">🎬</text></svg>');
    b.innerHTML='<div class="lbl">'+x.n+'</div>'+(ownd?'<svg viewBox="0 0 100 86"><image href="'+ownd+'" width="100" height="86" preserveAspectRatio="xMidYMid slice"/></svg>':circuit(17+i*31,x.c||"#888"))+'<div class="pins">'+"<i></i>".repeat(9)+'</div><div class="ds">'+x.d+'</div>';
    b.onclick=()=>{try{localStorage.setItem("g_look",x.k)}catch(e){}render();apply();b.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"})};box.append(b)})}
  const vps=document.getElementById("vps");
@@ -1006,12 +1066,15 @@ document.querySelectorAll("#quick button[data-q]").forEach(b=>b.onclick=()=>hand
   const box=document.createElement("div");box.id="lks";vps.after(box);vps.after(lbl);
   // ses kutusunun yanındaki seçici satırının arkasına taşı
   const vrow=document.getElementById("voice");const after=vrow?vrow.closest(".row"):null;if(after){after.after(box);after.after(lbl)}
-  const row=document.createElement("div");row.className="row";row.innerHTML='<button id="lkup">🖼 Seçili karta resim yükle</button><button id="lkdel">Resmi kaldır</button><input id="lkf" type="file" accept="image/*" hidden>';
+  const row=document.createElement("div");row.className="row";row.innerHTML='<button id="lkup">🖼 Seçili karta resim / video yükle</button><button id="lkdel">Resmi kaldır</button><input id="lkf" type="file" accept="image/*,video/*" hidden>';
   box.after(row);const st=document.createElement("div");st.className="sub";st.style.textAlign="left";st.id="lkst";st.textContent="İstediğin resmi yükleyebilirsin; sadece bu telefonda saklanır, internete gönderilmez.";row.after(st);
   const tgt=()=>{const k=get();return k==="auto"?cur():k};
   $("lkup").onclick=()=>$("lkf").click();
-  $("lkdel").onclick=()=>{const k=tgt();try{localStorage.removeItem("g_img_"+k)}catch(e){}delete IMG[k];look="";render();apply();$("lkst").textContent=(LOOKS.find(x=>x.k===k)||{n:k}).n+" kartının resmi kaldırıldı."};
-  $("lkf").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const rd=new FileReader();
+  $("lkdel").onclick=()=>{const k=tgt();try{localStorage.removeItem("g_img_"+k)}catch(e){}delete IMG[k];vdel(k);vput("vid_"+k,null).catch(()=>{});look="";render();apply();$("lkst").textContent=(LOOKS.find(x=>x.k===k)||{n:k}).n+" kartının resmi kaldırıldı."};
+  $("lkf").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+   if(/^video\//.test(f.type)){const k=tgt();if(f.size>150e6){$("lkst").textContent="Video çok büyük (150 MB'tan küçük olmalı).";e.target.value="";return}
+    $("lkst").textContent="Video kaydediliyor…";vput("vid_"+k,f).then(()=>{try{localStorage.removeItem("g_img_"+k)}catch(e){}delete IMG[k];vmk(k,f);look="";render();setTimeout(apply,500);$("lkst").textContent=(LOOKS.find(z=>z.k===k)||{n:k}).n+" kartına video yüklendi. Sessiz ve döngüde oynar; konuşurken ışıklar üstünde canlanır."}).catch(()=>{$("lkst").textContent="Videoyu kaydedemedim, telefonda yer olmayabilir."});e.target.value="";return}
+   const rd=new FileReader();
    rd.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=720;const x=c.getContext("2d");
      const sw=Math.min(im.width,im.height),sx=(im.width-sw)/2,sy=im.height>im.width?(im.height-sw)*.12:(im.height-sw)/2;
      x.fillStyle="#000";x.fillRect(0,0,720,720);x.drawImage(im,sx,sy,sw,sw,0,0,720,720);
