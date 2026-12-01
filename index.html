@@ -789,8 +789,8 @@ document.querySelectorAll("#quick button[data-q]").forEach(b=>b.onclick=()=>hand
  const cv=document.createElement("canvas");cv.id="av";cv.width=cv.height=480;cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;display:none";
  face.insertBefore(cv,face.querySelector(".scan"));const g=cv.getContext("2d"),S=960,C=480;
  {const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,"shadowBlur");Object.defineProperty(g,"shadowBlur",{set(v){d.set.call(g,Math.min(v*.3,6))},get(){return d.get.call(g)}})}
- const LOOKS=[{k:"auto",n:"Otomatik",d:"seçtiğin sese göre",c:"#d4a017"},{k:"gandalf",n:"Gandalf",d:"bilge büyücü portresi",c:"#5b7fa8"},{k:"jarvis",n:"Jarvis",d:"mavi dönen ışık halkaları",c:"#1e88ff"},{k:"ultron",n:"Kızıl Maske",d:"kırmızı ışıklı yapay zekâ maskesi",c:"#c8142c"},{k:"robot",n:"Robot",d:"hologram insan figürü",c:"#0fb5c8"},{k:"orion",n:"Orion",d:"parlayan takımyıldızı",c:"#6b4dff"},{k:"astral",n:"Astral",d:"yıldız tozundan ışık insan",c:"#9fd2ff"},{k:"hud",n:"HUD Ekran",d:"saatli, radarlı hareketli panel",c:"#14d6e6"},{k:"holo",n:"Hologram",d:"ışık platformundan yükselen mavi büst",c:"#2f8cff"}];
- const get=()=>{try{return localStorage.getItem("g_look")||"auto"}catch(e){return "auto"}};
+ const LOOKS=[{k:"auto",n:"Otomatik",d:"seçtiğin sese göre",c:"#d4a017"},{k:"gandalf",n:"Gandalf",d:"bilge büyücü portresi",c:"#5b7fa8"},{k:"jarvis",n:"Jarvis",d:"mavi dönen ışık halkaları",c:"#1e88ff"},{k:"ultron",n:"Kızıl Maske",d:"kırmızı ışıklı yapay zekâ maskesi",c:"#c8142c"},{k:"robot",n:"Robot",d:"hologram insan figürü",c:"#0fb5c8"},{k:"orion",n:"Orion",d:"parlayan takımyıldızı",c:"#6b4dff"},{k:"astral",n:"Astral",d:"yıldız tozundan ışık insan",c:"#9fd2ff"},{k:"holo",n:"Hologram",d:"kendi resmin için (resim yükle)",c:"#2f8cff"}];
+ const get=()=>{let v="auto";try{v=localStorage.getItem("g_look")||"auto"}catch(e){}return v==="hud"?"auto":v};
  const cur=()=>{let k=get();if(k==="auto"){let fx="";try{fx=(VPRE[vpIdx]||{}).fx||""}catch(e){}k=fx==="jarvis"?"jarvis":fx==="ultron"?"ultron":fx==="robot"?"robot":"gandalf"}return k};
  // kullanıcının yüklediği resimler (sadece bu telefonda saklanır)
  // videolar IndexedDB'de (sadece bu telefonda)
@@ -1070,7 +1070,7 @@ document.querySelectorAll("#quick button[data-q]").forEach(b=>b.onclick=()=>hand
   const talk0=document.body.classList.contains("talk");if(ts-last<(talk0?33:80))return;last=ts;apply();
   if(look!=="gandalf"||lookOwn){g.setTransform(.5,0,0,.5,0,0);const talk=document.body.classList.contains("talk");if(talk){if(ts>nx){tg=Math.random()<.2?.1:.4+Math.random()*.6;nx=ts+80+Math.random()*110}}else tg=0;kk+=(tg-kk)*.3;
    const t=ts/1000;g.clearRect(0,0,S,S);
-   const own=imgOf(look);if(own)photo(t,kk,own,HUE[look]||200);else if(look==="jarvis")orb(t,kk,198,false);else if(look==="ultron")mask(t,kk);else if(look==="astral")astral(t,kk);else if(look==="hud")hud(t,kk);else if(look==="holo")holo(t,kk);else if(look==="robot")robot(t,kk);else if(look==="orion")orion(t,kk)}}
+   const own=imgOf(look);if(own)photo(t,kk,own,HUE[look]||200);else if(look==="jarvis")orb(t,kk,198,false);else if(look==="ultron")mask(t,kk);else if(look==="astral")astral(t,kk);else if(look==="holo")orb(t,kk,205,false);else if(look==="robot")robot(t,kk);else if(look==="orion")orion(t,kk)}}
  requestAnimationFrame(loop);
  // seçim kartları
  // devre çizimi (her kart için sabit desen)
