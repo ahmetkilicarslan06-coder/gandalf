@@ -949,10 +949,33 @@ document.querySelectorAll("#quick button[data-q]").forEach(b=>b.onclick=()=>hand
   // göğüste ışık
   const hc=g.createRadialGradient(470,600,0,470,600,120+k*80);hc.addColorStop(0,W(.45+k*.4));hc.addColorStop(1,W(0));g.fillStyle=hc;g.beginPath();g.arc(470,600,200,0,6.28);g.fill();
   g.shadowBlur=0;g.globalCompositeOperation="source-over"}
+ // konuşan fotoğraf: ağız/çene ve göz kırpma (oranlar 0..1, kare kırpılmış resme göre)
+ const FACEP={"1600x1600":{m:[.503,.454,.085],e:[[.424,.322],[.567,.322]]},"1280x1920":{m:[.475,.592,.08],e:[[.417,.493],[.524,.49]],beard:1}};
+ const faceOf=k=>{try{return JSON.parse(localStorage.getItem("g_face_"+k)||"null")}catch(e){return null}};
+ function softCut(im,sx,sy,sw,sh,dw,dh,fy){const c=document.createElement("canvas");c.width=Math.max(1,dw|0);c.height=Math.max(1,dh|0);const x=c.getContext("2d");x.drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);
+  x.globalCompositeOperation="destination-in";const gr=x.createRadialGradient(c.width/2,c.height*(fy||.5),0,c.width/2,c.height*(fy||.5),Math.max(c.width,c.height)*.5);gr.addColorStop(0,"#000");gr.addColorStop(.62,"#000");gr.addColorStop(1,"rgba(0,0,0,0)");
+  x.save();x.scale(1,c.height/c.width);x.fillStyle=gr;x.restore();x.fillStyle=gr;x.fillRect(0,0,c.width,c.height);return c}
+ function faceCache(im,f){const key=JSON.stringify(f);if(im.__fk===key)return im.__fc;const iw=im.naturalWidth,sc=iw/S;
+  const [mx,my,mw]=f.m.map((v,i)=>i<2?v*S:v*S);const W=mw*2.0,H=mw*(f.beard?2.6:1.5);
+  const chin=softCut(im,(mx-W/2)*sc,(my-H*.04)*sc,W*sc,H*sc,W,H,.32);
+  const ew=mw*.85,eh=ew*.55;const lids=f.e.map(([ex,ey])=>({x:ex*S,y:ey*S,c:softCut(im,(ex*S-ew/2)*sc,(ey*S-eh*1.15)*sc,ew*sc,eh*.7*sc,ew,eh*.7,.5)}));
+  im.__fk=key;im.__fc={mx,my,mw,W,H,chin,lids,ew,eh,beard:f.beard};return im.__fc}
+ let blinkAt=0,blinkT=-1;
  function photo(t,k,im,hue){
   const iw=im.videoWidth||im.naturalWidth||S,ih=im.videoHeight||im.naturalHeight||S,sq=Math.min(iw,ih),isV=!!im.videoWidth;
   if(isV&&im.paused&&!document.hidden)im.play().catch(()=>{});
-  g.save();g.translate(C,C);const sc=(isV?1:1.02+Math.sin(t*1.1)*.008)+k*.015;g.scale(sc,sc);g.translate(-C,-C+(isV?0:Math.sin(t*1.1)*3));g.drawImage(im,(iw-sq)/2,(ih-sq)/2,sq,sq,0,0,S,S);g.restore();
+  g.save();g.translate(C,C);const sc=(isV?1:1.02+Math.sin(t*1.1)*.008)+k*.015;g.scale(sc,sc);g.translate(-C,-C+(isV?0:Math.sin(t*1.1)*3));g.drawImage(im,(iw-sq)/2,(ih-sq)/2,sq,sq,0,0,S,S);
+  const fcfg=!isV&&faceOf(look);
+  if(fcfg&&im.naturalWidth){const F=faceCache(im,fcfg);
+   // ağız: çene aşağı iner, arada ağız içi görünür
+   const o=k*F.mw*(F.beard?.42:.4);
+   if(o>.5){const mg=g.createRadialGradient(F.mx,F.my+o*.45,0,F.mx,F.my+o*.45,F.mw*.5);mg.addColorStop(0,"rgba(8,4,10,.92)");mg.addColorStop(.7,"rgba(20,8,18,.75)");mg.addColorStop(1,"rgba(20,8,18,0)");
+    g.fillStyle=mg;g.beginPath();g.ellipse(F.mx,F.my+o*.45,F.mw*.42,o*.55+1,0,0,6.28);g.fill();
+    g.drawImage(F.chin,F.mx-F.W/2,F.my-F.H*.04+o*.85,F.W,F.H)}
+   // göz kırpma
+   const now=t*1000;if(blinkT<0&&now>blinkAt){blinkT=now;blinkAt=now+2500+Math.random()*3500}
+   if(blinkT>=0){const p=(now-blinkT)/170;if(p>=1)blinkT=-1;else{const b=Math.sin(p*Math.PI);for(const L of F.lids)g.drawImage(L.c,L.x-F.ew/2,L.y-F.eh*1.15,F.ew,F.eh*.7+F.eh*1.25*b)}}}
+  g.restore();
   if(isV)for(const kk2 in VID)if(VID[kk2]!==im&&!VID[kk2].paused)VID[kk2].pause();
   g.globalCompositeOperation="lighter";const pulse=.55+.45*Math.sin(t*9);
   const R=140+k*(160+pulse*80),gl=g.createRadialGradient(C,300,6,C,300,R);gl.addColorStop(0,"hsla("+hue+",100%,85%,"+(.10+k*.45)+")");gl.addColorStop(.45,"hsla("+hue+",100%,55%,"+(.06+k*.22)+")");gl.addColorStop(1,"hsla("+hue+",100%,40%,0)");g.fillStyle=gl;g.fillRect(0,0,S,S);
@@ -1066,11 +1089,17 @@ document.querySelectorAll("#quick button[data-q]").forEach(b=>b.onclick=()=>hand
   const box=document.createElement("div");box.id="lks";vps.after(box);vps.after(lbl);
   // ses kutusunun yanındaki seçici satırının arkasına taşı
   const vrow=document.getElementById("voice");const after=vrow?vrow.closest(".row"):null;if(after){after.after(box);after.after(lbl)}
-  const row=document.createElement("div");row.className="row";row.innerHTML='<button id="lkup">🖼 Seçili karta resim / video yükle</button><button id="lkdel">Resmi kaldır</button><input id="lkf" type="file" accept="image/*,video/*" hidden>';
+  const row=document.createElement("div");row.className="row";row.innerHTML='<button id="lkup">🖼 Seçili karta resim / video yükle</button><button id="lkdel">Resmi kaldır</button><button id="lkmouth">👄 Ağzı işaretle</button><input id="lkf" type="file" accept="image/*,video/*" hidden>';
   box.after(row);const st=document.createElement("div");st.className="sub";st.style.textAlign="left";st.id="lkst";st.textContent="İstediğin resmi yükleyebilirsin; sadece bu telefonda saklanır, internete gönderilmez.";row.after(st);
   const tgt=()=>{const k=get();return k==="auto"?cur():k};
   $("lkup").onclick=()=>$("lkf").click();
-  $("lkdel").onclick=()=>{const k=tgt();try{localStorage.removeItem("g_img_"+k)}catch(e){}delete IMG[k];vdel(k);vput("vid_"+k,null).catch(()=>{});look="";render();apply();$("lkst").textContent=(LOOKS.find(x=>x.k===k)||{n:k}).n+" kartının resmi kaldırıldı."};
+  $("lkmouth").onclick=()=>{const k=tgt();if(!localStorage.getItem("g_img_"+k)){$("lkst").textContent="Önce bu karta bir resim yükle.";return}
+   window.scrollTo({top:0,behavior:"smooth"});$("lkst").textContent="Yukarıdaki resimde ağzın ortasına dokun.";say("Patron, yukarıdaki resimde ağzın ortasına dokun.");
+   const fc=document.querySelector(".face");const h=e=>{const r=fc.getBoundingClientRect();const pt=e.touches?e.touches[0]:e;const x=(pt.clientX-r.left)/r.width,y=(pt.clientY-r.top)/r.height;
+    try{localStorage.setItem("g_face_"+k,JSON.stringify({m:[x,y,.085],e:[[x-.075,y-.135],[x+.075,y-.135]]}))}catch(_){}fc.removeEventListener("click",h,true);const im=IMG[k];if(im)im.__fk="";
+    $("lkst").textContent="Ağız işaretlendi. Konuşurken ağız ve çene hareket edecek, gözler arada kırpılacak.";tell("Tamam patron, ağzı işaretledim.");e.stopPropagation();e.preventDefault()};
+   setTimeout(()=>fc.addEventListener("click",h,true),400)};
+  $("lkdel").onclick=()=>{const k=tgt();try{localStorage.removeItem("g_img_"+k);localStorage.removeItem("g_face_"+k)}catch(e){}delete IMG[k];vdel(k);vput("vid_"+k,null).catch(()=>{});look="";render();apply();$("lkst").textContent=(LOOKS.find(x=>x.k===k)||{n:k}).n+" kartının resmi kaldırıldı."};
   $("lkf").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
    if(/^video\//.test(f.type)){const k=tgt();if(f.size>150e6){$("lkst").textContent="Video çok büyük (150 MB'tan küçük olmalı).";e.target.value="";return}
     $("lkst").textContent="Video kaydediliyor…";vput("vid_"+k,f).then(()=>{try{localStorage.removeItem("g_img_"+k)}catch(e){}delete IMG[k];vmk(k,f);look="";render();setTimeout(apply,500);$("lkst").textContent=(LOOKS.find(z=>z.k===k)||{n:k}).n+" kartına video yüklendi. Sessiz ve döngüde oynar; konuşurken ışıklar üstünde canlanır."}).catch(()=>{$("lkst").textContent="Videoyu kaydedemedim, telefonda yer olmayabilir."});e.target.value="";return}
@@ -1078,7 +1107,7 @@ document.querySelectorAll("#quick button[data-q]").forEach(b=>b.onclick=()=>hand
    rd.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=720;const x=c.getContext("2d");
      const sw=Math.min(im.width,im.height),sx=(im.width-sw)/2,sy=im.height>im.width?(im.height-sw)*.12:(im.height-sw)/2;
      x.fillStyle="#000";x.fillRect(0,0,720,720);x.drawImage(im,sx,sy,sw,sw,0,0,720,720);
-     const k=tgt();try{localStorage.setItem("g_img_"+k,c.toDataURL("image/jpeg",.85));$("lkst").textContent=(LOOKS.find(z=>z.k===k)||{n:k}).n+" kartına resim yüklendi. Konuşurken ışıklar resmin üstünde canlanır."}catch(err){$("lkst").textContent="Resim çok büyük, kaydedemedim."}
+     const k=tgt();try{const fp=FACEP[im.width+"x"+im.height];fp?localStorage.setItem("g_face_"+k,JSON.stringify(fp)):localStorage.removeItem("g_face_"+k)}catch(e){}try{localStorage.setItem("g_img_"+k,c.toDataURL("image/jpeg",.85));$("lkst").textContent=(LOOKS.find(z=>z.k===k)||{n:k}).n+" kartına resim yüklendi. Konuşurken ışıklar resmin üstünde canlanır."}catch(err){$("lkst").textContent="Resim çok büyük, kaydedemedim."}
      delete IMG[k];imgOf(k);look="";setTimeout(()=>{look="";apply()},300);render()};im.src=rd.result};rd.readAsDataURL(f);e.target.value=""};
   render()}
  window.setLook=k=>{try{localStorage.setItem("g_look",k)}catch(e){}render();apply()};
